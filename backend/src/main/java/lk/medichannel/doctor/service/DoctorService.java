@@ -1,9 +1,10 @@
 
 package lk.medichannel.doctor.service;
 
-import lk.medichannel.doctor.entity.Doctor;
+import lk.medichannel.doctor.dto.DoctorRequest;
 import lk.medichannel.doctor.dto.DoctorPublicResponse;
 import lk.medichannel.doctor.dto.DoctorSearchResponse;
+import lk.medichannel.doctor.entity.Doctor;
 import lk.medichannel.doctor.repository.DoctorRepository;
 
 import lk.medichannel.crypto.CryptoService;
@@ -85,7 +86,36 @@ public class DoctorService {
                 .orElseThrow(() -> new DoctorNotFoundException(id));
     }
 
-    // 3. Create doctor
+    // Convert DoctorRequest DTO into Doctor entity
+    private Doctor toDoctorEntity(DoctorRequest request) {
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Doctor details cannot be empty."
+            );
+        }
+
+        Doctor doctor = new Doctor();
+
+        doctor.setUserId(request.userId());
+        doctor.setSpecialisationId(request.specialisationId());
+        doctor.setSlmcNumber(request.slmcNumber());
+        doctor.setQualifications(request.qualifications());
+        doctor.setExperienceYears(request.experienceYears());
+        doctor.setConsultationFee(request.consultationFee());
+        doctor.setBio(request.bio());
+
+        return doctor;
+    }
+
+    // 3. Create doctor using DTO
+    @Transactional
+    @CacheEvict(value = "publicDoctors", allEntries = true)
+    public Doctor createDoctor(DoctorRequest request) {
+        return createDoctor(toDoctorEntity(request));
+    }
+
+    // Create doctor using entity
     @Transactional
     @CacheEvict(value = "publicDoctors", allEntries = true)
     public Doctor createDoctor(Doctor doctor) {
@@ -123,7 +153,14 @@ public class DoctorService {
         return doctorRepository.save(doctor);
     }
 
-    // 4. Update doctor
+    // 4. Update doctor using DTO
+    @Transactional
+    @CacheEvict(value = "publicDoctors", allEntries = true)
+    public Doctor updateDoctor(Long id, DoctorRequest request) {
+        return updateDoctor(id, toDoctorEntity(request));
+    }
+
+    // Update doctor using entity
     @Transactional
     @CacheEvict(value = "publicDoctors", allEntries = true)
     public Doctor updateDoctor(Long id, Doctor updatedDoctor) {

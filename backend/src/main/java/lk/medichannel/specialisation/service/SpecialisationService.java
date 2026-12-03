@@ -6,7 +6,7 @@ import lk.medichannel.specialisation.dto.SpecialisationRequest;
 import lk.medichannel.specialisation.dto.SpecialisationResponse;
 import lk.medichannel.specialisation.repository.SpecialisationRepository;
 
-import lk.medichannel.exception.SpecialisationNotFoundException;
+import lk.medichannel.exception.ResourceNotFoundException;
 import lk.medichannel.exception.DuplicateResourceException;
 
 import org.springframework.stereotype.Service;
@@ -49,9 +49,11 @@ public class SpecialisationService {
         Specialisation specialisation = new Specialisation();
 
         specialisation.setName(name);
+
         specialisation.setDescription(
                 normalizeDescription(request.getDescription())
         );
+
         specialisation.setActive(true);
 
         Specialisation savedSpecialisation =
@@ -145,16 +147,18 @@ public class SpecialisationService {
                 .toList();
     }
 
-    // 6. Retrieve entity by ID
+    // 6. Retrieve Entity by ID
     private Specialisation getSpecialisationEntityById(Long id) {
 
         return specialisationRepository.findById(id)
                 .orElseThrow(() ->
-                        new SpecialisationNotFoundException(id)
+                        new ResourceNotFoundException(
+                                "Specialisation not found with ID: " + id
+                        )
                 );
     }
 
-    // 7. Validate request
+    // 7. Validate Request
     private void validateRequest(SpecialisationRequest request) {
 
         if (request == null) {
@@ -180,7 +184,7 @@ public class SpecialisationService {
         }
     }
 
-    // 8. Validate specialisation name
+    // 8. Validate Specialisation Name
     private void validateName(String name) {
 
         if (name == null || name.isBlank()) {
@@ -206,7 +210,7 @@ public class SpecialisationService {
         }
     }
 
-    // 10. Normalize description
+    // 10. Normalize Description
     private String normalizeDescription(String description) {
 
         if (description == null || description.isBlank()) {

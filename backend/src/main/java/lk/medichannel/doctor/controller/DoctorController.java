@@ -1,11 +1,11 @@
 
 package lk.medichannel.doctor.controller;
 
-import lk.medichannel.doctor.entity.Doctor;
+import lk.medichannel.doctor.dto.DoctorRequest;
 import lk.medichannel.doctor.dto.DoctorPublicResponse;
 import lk.medichannel.doctor.dto.DoctorSearchResponse;
+import lk.medichannel.doctor.entity.Doctor;
 import lk.medichannel.doctor.service.DoctorService;
-
 import lk.medichannel.session.entity.Session;
 
 import jakarta.validation.Valid;
@@ -16,21 +16,18 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.CacheControl;
-
 import org.springframework.security.access.prepost.PreAuthorize;
-
 import org.springframework.validation.annotation.Validated;
-import org.springframework.format.annotation.DateTimeFormat;
-
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/doctors")
@@ -46,30 +43,23 @@ public class DoctorController {
     // 1. Get all doctors
     @GetMapping
     public ResponseEntity<List<Doctor>> getAllDoctors() {
-
-        return ResponseEntity.ok(
-                doctorService.getAllDoctors()
-        );
+        return ResponseEntity.ok(doctorService.getAllDoctors());
     }
 
     // 2. Search doctors
     @GetMapping("/search")
     public ResponseEntity<List<Doctor>> searchDoctors(
-
             @RequestParam
             @NotBlank(message = "Search keyword cannot be empty")
             @Size(max = 100, message = "Search keyword cannot exceed 100 characters")
             String keyword) {
 
-        return ResponseEntity.ok(
-                doctorService.searchDoctors(keyword)
-        );
+        return ResponseEntity.ok(doctorService.searchDoctors(keyword));
     }
 
     // 3. Get doctors by specialisation
     @GetMapping("/specialisation/{specialisationId}")
     public ResponseEntity<List<Doctor>> getDoctorsBySpecialisation(
-
             @Positive(message = "Specialisation ID must be positive")
             @PathVariable Long specialisationId) {
 
@@ -81,13 +71,10 @@ public class DoctorController {
     // 4. Get active doctors
     @GetMapping("/active")
     public ResponseEntity<List<Doctor>> getActiveDoctors() {
-
-        return ResponseEntity.ok(
-                doctorService.getActiveDoctors()
-        );
+        return ResponseEntity.ok(doctorService.getActiveDoctors());
     }
 
-    // 5. Public doctor profiles
+    // 5. Get public doctor profiles
     @GetMapping("/public")
     public ResponseEntity<List<DoctorPublicResponse>> getPublicDoctors() {
 
@@ -134,42 +121,35 @@ public class DoctorController {
     // 7. Get doctor by ID
     @GetMapping("/{id}")
     public ResponseEntity<Doctor> getDoctorById(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(
-                doctorService.getDoctorById(id)
-        );
+        return ResponseEntity.ok(doctorService.getDoctorById(id));
     }
 
-    // 8. Create doctor
+    // 8. Create doctor using DTO
     @PostMapping
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Doctor> createDoctor(
+            @Valid @RequestBody DoctorRequest request) {
 
-            @Valid
-            @RequestBody Doctor doctor) {
-
-        Doctor createdDoctor = doctorService.createDoctor(doctor);
+        Doctor createdDoctor = doctorService.createDoctor(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(createdDoctor);
     }
 
-    // 9. Update doctor
+    // 9. Update doctor using DTO
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Doctor> updateDoctor(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id,
 
-            @Valid
-            @RequestBody Doctor doctor) {
+            @Valid @RequestBody DoctorRequest request) {
 
         return ResponseEntity.ok(
-                doctorService.updateDoctor(id, doctor)
+                doctorService.updateDoctor(id, request)
         );
     }
 
@@ -177,20 +157,16 @@ public class DoctorController {
     @PatchMapping("/{id}/deactivate")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Doctor> deactivateDoctor(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(
-                doctorService.deactivateDoctor(id)
-        );
+        return ResponseEntity.ok(doctorService.deactivateDoctor(id));
     }
 
     // 11. Activate or deactivate doctor
     @PatchMapping("/{id}/active")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Doctor> setActive(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id,
 
@@ -198,28 +174,22 @@ public class DoctorController {
             @NotNull(message = "Active value is required")
             Boolean value) {
 
-        return ResponseEntity.ok(
-                doctorService.setActive(id, value)
-        );
+        return ResponseEntity.ok(doctorService.setActive(id, value));
     }
 
     // 12. Get consultation fee
     @GetMapping("/{id}/fee")
     public ResponseEntity<BigDecimal> getDoctorFee(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(
-                doctorService.getDoctorFee(id)
-        );
+        return ResponseEntity.ok(doctorService.getDoctorFee(id));
     }
 
     // 13. Update consultation fee
     @PutMapping("/{id}/fee")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Doctor> updateDoctorFee(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id,
 
@@ -240,7 +210,6 @@ public class DoctorController {
     // 14. Get doctor qualifications
     @GetMapping("/{id}/qualifications")
     public ResponseEntity<String> getDoctorQualifications(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id) {
 
@@ -253,7 +222,6 @@ public class DoctorController {
     @PutMapping("/{id}/qualifications")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<Doctor> updateDoctorQualifications(
-
             @Positive(message = "Doctor ID must be positive")
             @PathVariable Long id,
 
@@ -266,10 +234,7 @@ public class DoctorController {
             String qualifications) {
 
         return ResponseEntity.ok(
-                doctorService.updateDoctorQualifications(
-                        id,
-                        qualifications
-                )
+                doctorService.updateDoctorQualifications(id, qualifications)
         );
     }
 }

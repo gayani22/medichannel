@@ -1,7 +1,10 @@
+
 package lk.medichannel.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+
+import java.sql.SQLException;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -23,6 +26,7 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // Common Error Response Builder
     private ResponseEntity<ErrorResponse> buildResponse(
             HttpStatus status,
             String message,
@@ -99,7 +103,7 @@ public class GlobalExceptionHandler {
 
         return buildResponse(
                 HttpStatus.FORBIDDEN,
-                ex.getMessage(),
+                "You do not have permission to perform this action.",
                 request
         );
     }
@@ -146,11 +150,33 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // 409 - Database Constraint Violation
+    // 409 - Database Constraint and Session Overlap Violations
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(
             DataIntegrityViolationException ex,
             HttpServletRequest request) {
+
+        Throwable cause = ex;
+
+        while (cause != null) {
+
+            if (cause instanceof SQLException sqlException) {
+
+                String sqlState = sqlException.getSQLState();
+
+                // PostgreSQL exclusion constraint violation
+                if ("23P01".equals(sqlState)) {
+
+                    return buildResponse(
+                            HttpStatus.CONFLICT,
+                            "Session overlap conflict. The doctor or room is already booked during this time.",
+                            request
+                    );
+                }
+            }
+
+            cause = cause.getCause();
+        }
 
         return buildResponse(
                 HttpStatus.CONFLICT,
